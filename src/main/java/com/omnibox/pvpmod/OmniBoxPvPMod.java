@@ -6,14 +6,10 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CloudStatus;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -57,8 +53,6 @@ public class OmniBoxPvPMod implements ClientModInitializer {
         public boolean totemHelper = true;
         public boolean crystalHelper = true;
         public boolean lowHealthAlert = true;
-        public boolean pvpInfoHud;
-        public boolean quickCombatStatus;
 
         public static ModConfig get() {
             return instance;
@@ -140,13 +134,8 @@ public class OmniBoxPvPMod implements ClientModInitializer {
             row++;
             addToggle(startX, y + row * 23, columnWidth, "Low-Health Alert",
                     cfg.lowHealthAlert, value -> cfg.lowHealthAlert = value);
-            addToggle(startX + columnWidth + gap, y + row * 23, columnWidth, "PvP Info HUD",
-                    cfg.pvpInfoHud, value -> cfg.pvpInfoHud = value);
-            row++;
 
             int settingsY = y + row * 23;
-            addToggle(startX, settingsY, columnWidth, "Quick Combat Status",
-                    cfg.quickCombatStatus, value -> cfg.quickCombatStatus = value);
             this.addRenderableWidget(Button.builder(Component.literal("Low-FPS threshold: " + cfg.lowFpsThreshold),
                     button -> {
                         cfg.lowFpsThreshold = cfg.lowFpsThreshold >= 120 ? 15 : cfg.lowFpsThreshold + 15;
@@ -185,7 +174,6 @@ public class OmniBoxPvPMod implements ClientModInitializer {
         }
     }
 
-    private static int tickCounter;
     private static boolean cloudOverride;
     private static boolean particleOverride;
     private static boolean entityOverride;
@@ -198,9 +186,6 @@ public class OmniBoxPvPMod implements ClientModInitializer {
     private static CloudStatus savedCloudStatus;
     private static ParticleStatus savedParticleStatus;
     private static double savedEntityDistance;
-    private static Component hudStatusLine = Component.empty();
-    private static Component hudHealthLine = Component.empty();
-    private static Component hudPositionLine = Component.empty();
 
     @Override
     public void onInitializeClient() {
@@ -216,12 +201,7 @@ public class OmniBoxPvPMod implements ClientModInitializer {
         KeyMapping selectTotem = register("key.omnibox-pvp-mod.select_totem", InputConstants.UNKNOWN.getValue(), category);
         KeyMapping selectCrystal = register("key.omnibox-pvp-mod.select_crystal", InputConstants.UNKNOWN.getValue(), category);
         KeyMapping toggleLowHealth = register("key.omnibox-pvp-mod.toggle_low_health", InputConstants.UNKNOWN.getValue(), category);
-        KeyMapping togglePvpHud = register("key.omnibox-pvp-mod.toggle_pvp_hud", InputConstants.UNKNOWN.getValue(), category);
         KeyMapping quickStatus = register("key.omnibox-pvp-mod.quick_status", InputConstants.UNKNOWN.getValue(), category);
-
-        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
-                Identifier.fromNamespaceAndPath(MOD_ID, "pvp_info"),
-                OmniBoxPvPMod::renderPvpInfoHud);
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             try {
@@ -238,8 +218,6 @@ public class OmniBoxPvPMod implements ClientModInitializer {
                     lowHealthAlertSent = false;
                     return;
                 }
-                tickCounter++;
-
                 if (client.screen == null) {
                     while (toggleAutoSprint.consumeClick()) {
                         cfg.autoSprint = !cfg.autoSprint;
@@ -251,11 +229,6 @@ public class OmniBoxPvPMod implements ClientModInitializer {
                         lowHealthAlertSent = false;
                         ModConfig.save();
                         sendActionBar(client, "Low-Health Alert: " + onOff(cfg.lowHealthAlert));
-                    }
-                    while (togglePvpHud.consumeClick()) {
-                        cfg.pvpInfoHud = !cfg.pvpInfoHud;
-                        ModConfig.save();
-                        sendActionBar(client, "PvP Info HUD: " + onOff(cfg.pvpInfoHud));
                     }
                     while (quickStatus.consumeClick()) {
                         sendCombatStatus(client);
@@ -283,7 +256,7 @@ public class OmniBoxPvPMod implements ClientModInitializer {
                         }
                     }
                 } else {
-                    discardClicks(toggleAutoSprint, toggleLowHealth, togglePvpHud, quickStatus,
+                    discardClicks(toggleAutoSprint, toggleLowHealth, quickStatus,
                             selectWaterBucket, selectGapple, selectTotem, selectCrystal);
                 }
 
@@ -318,10 +291,6 @@ public class OmniBoxPvPMod implements ClientModInitializer {
                         && !lowHealthAlertSent) {
                     sendActionBar(client, String.format(Locale.ROOT, "LOW HEALTH: %.1f HP", client.player.getHealth()));
                     lowHealthAlertSent = true;
-                }
-                if (tickCounter % 10 == 0) updatePvpHudLines(client);
-                if (cfg.quickCombatStatus && tickCounter % 40 == 0) {
-                    sendCombatStatus(client);
                 }
             } catch (RuntimeException exception) {
                 if (!featureFailureReported) {
@@ -425,31 +394,6 @@ public class OmniBoxPvPMod implements ClientModInitializer {
             }
             entityOverride = false;
         }
-    }
-
-    private static void updatePvpHudLines(Minecraft client) {
-        if (client.player == null) return;
-        hudStatusLine = Component.literal(String.format(Locale.ROOT, "FPS %d  |  Ping %d ms",
-                client.getFps(), getPingMs(client)));
-        hudHealthLine = Component.literal(String.format(Locale.ROOT, "Health %.1f",
-                client.player.getHealth()));
-        hudPositionLine = Component.literal(String.format(Locale.ROOT, "XYZ %d  %d  %d",
-                client.player.getBlockX(), client.player.getBlockY(), client.player.getBlockZ()));
-    }
-
-    private static void renderPvpInfoHud(GuiGraphics graphics, DeltaTracker tickCounter) {
-        Minecraft client = Minecraft.getInstance();
-        ModConfig cfg = ModConfig.get();
-        if (!cfg.masterEnabled || !cfg.pvpInfoHud || client.player == null || client.level == null) return;
-        int x = 8;
-        int y = 8;
-        int lineHeight = 11;
-        int width = Math.max(client.font.width(hudStatusLine),
-                Math.max(client.font.width(hudHealthLine), client.font.width(hudPositionLine))) + 10;
-        graphics.fill(x - 3, y - 3, x + width, y + lineHeight * 3 + 2, 0x80000000);
-        graphics.drawString(client.font, hudStatusLine, x, y, 0xFFFFFF, true);
-        graphics.drawString(client.font, hudHealthLine, x, y + lineHeight, 0xFFFFFF, true);
-        graphics.drawString(client.font, hudPositionLine, x, y + lineHeight * 2, 0xFFFFFF, true);
     }
 
     private static boolean selectHotbarItem(Minecraft client, String label, Item... candidates) {

@@ -10,7 +10,7 @@ Install Fabric Loader and Fabric API for Minecraft 1.21.11, then put the built m
 
 Toggle states are saved in `config/omnibox-pvp-v2.json`. Cloud, particle, and entity-distance optimizations temporarily lower the matching video options under load and restore the previous settings afterward. They use FPS hysteresis to avoid rapid toggling near their thresholds, and respect manual option changes made while an optimization is active. Low-FPS Clutch Mode applies all three optimizations using its adjustable threshold.
 
-The optional PvP Info HUD displays FPS, ping, health, and coordinates without replacing action-bar messages. Low-health alerts are sent once when health falls below the threshold and re-arm after recovery. Quick Combat Status is opt-in. The water-bucket, golden-apple, totem, and end-crystal helpers only select matching hotbar items; they do not use items, place crystals, or automate combat. Their keybinds start unbound. The HUD uses Fabric's supported rendering API; no mixins or renderer hooks are used.
+Low-health alerts are sent once when health falls below the threshold and re-arm after recovery. A separate keybind shows FPS, ping, and health only when requested. The water-bucket, golden-apple, totem, and end-crystal helpers only select matching hotbar items; they do not use items, place crystals, or automate combat. Their keybinds start unbound.
 
 All utility keys can be rebound in Controls; only the feature menu is bound by default. Golden Apple selection prefers enchanted golden apples and falls back to regular golden apples.
 

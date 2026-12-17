@@ -3,7 +3,7 @@
   "id": "omnibox-pvp-mod",
   "version": "${version}",
   "name": "OmniBox PvP & Optimizer",
-  "description": "Client-side PvP utilities, an optional information HUD, and adaptive FPS optimizations for Fabric 1.21.11.",
+  "description": "Client-side PvP utilities and adaptive FPS optimizations for Fabric 1.21.11.",
   "authors": [
     "rahatrind"
   ],
