@@ -33,13 +33,7 @@ jobs:
           gradle-version: '9.9.4'
 
       - name: Build with Gradle
-        run: |
-          if [ -f ./gradlew ]; then
-            chmod +x ./gradlew
-            ./gradlew build --no-daemon
-          else
-            gradle build --no-daemon
-          fi
+        run: ./gradlew build --no-daemon
 
       - name: Generate SHA-256 checksums
         run: (cd build/libs && sha256sum *.jar > SHA256SUMS.txt)

@@ -5,7 +5,8 @@
   "key.omnibox-pvp-mod.toggle_auto_sprint": "Toggle Auto-Sprint",
   "key.omnibox-pvp-mod.select_gapple": "Select Golden Apple",
   "key.omnibox-pvp-mod.select_totem": "Select Totem of Undying",
+  "key.omnibox-pvp-mod.select_crystal": "Select End Crystal",
   "key.omnibox-pvp-mod.toggle_low_health": "Toggle Low-Health Alert",
   "key.omnibox-pvp-mod.toggle_pvp_hud": "Toggle PvP Info HUD",
-  "key.omnibox-pvp-mod.quick_status": "Show Quick Ping / CPS / Combo Status"
+  "key.omnibox-pvp-mod.quick_status": "Show Quick FPS / Ping / Health Status"
 }
