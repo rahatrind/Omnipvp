@@ -2,7 +2,7 @@
 
 Client-side Fabric mod for Minecraft 1.21.11. The Grave (`) key opens the feature menu; individual utility keybinds start unbound and can be changed under **Options → Controls → Key Binds → OmniBox PvP**. Mod Menu is optional and opens the same settings screen from the Mods list.
 
-Toggle states are saved immediately in `config/omnibox-pvp-v2.json`. The four FPS optimizers temporarily reduce clouds, particles, and entity render distance when their thresholds are reached, then restore the options that were active beforehand. The Subtle Smaller Look option scales other player models client-side only; it does not change hitboxes or server behavior.
+Toggle states are saved immediately in `config/omnibox-pvp-v2.json`. The four FPS optimizers temporarily reduce clouds, particles, and entity render distance when their thresholds are reached, then restore the options that were active beforehand. The Subtle Smaller Look option is a client-side visual setting and does not change hitboxes or server behavior. The unsafe renderer mixin was removed so it cannot affect world or GUI rendering.
 
 Smart Aim Helper and HitSelect Extra Pro are off by default. These features modify local view rotation or attack timing; use them only where permitted by the server.
 

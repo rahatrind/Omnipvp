@@ -205,13 +205,6 @@ public class OmniBoxPvPMod implements ClientModInitializer {
         }
 
         @Override
-        public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            this.renderBackground(graphics, mouseX, mouseY, partialTick);
-            super.render(graphics, mouseX, mouseY, partialTick);
-            graphics.drawCenteredString(this.font, this.title, this.width / 2, 16, 0xFFFFFF);
-        }
-
-        @Override
         public void onClose() {
             close();
         }
@@ -250,88 +243,85 @@ public class OmniBoxPvPMod implements ClientModInitializer {
         KeyMapping quickStatus = register("key.omnibox-pvp-mod.quick_status", InputConstants.UNKNOWN.getValue(), category);
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            ModConfig cfg = ModConfig.get();
-            while (openFeatureMenu.consumeClick()) {
-                if (client.screen == null) {
-                    client.setScreen(new OmniBoxFeatureScreen(null));
-                }
-            }
-            while (toggleAutoSprint.consumeClick()) {
-                cfg.autoSprint = !cfg.autoSprint;
-                ModConfig.save();
-                sendActionBar(client, "Auto-Sprint: " + onOff(cfg.autoSprint));
-            }
-            while (toggleLowHealth.consumeClick()) {
-                cfg.lowHealthAlert = !cfg.lowHealthAlert;
-                ModConfig.save();
-                sendActionBar(client, "Low-Health Alert: " + onOff(cfg.lowHealthAlert));
-            }
-            while (togglePvpHud.consumeClick()) {
-                cfg.pvpInfoHud = !cfg.pvpInfoHud;
-                ModConfig.save();
-                sendActionBar(client, "PvP Info HUD: " + onOff(cfg.pvpInfoHud));
-            }
-            while (quickStatus.consumeClick()) {
-                sendCombatStatus(client);
-            }
-
-            if (client.player == null || client.level == null) {
-                restoreOptimizations(client, false, false, false);
-                previousAttackDown = false;
-                return;
-            }
-            tickCounter++;
-            boolean attackDown = client.options.keyAttack.isDown();
-            if (attackDown && !previousAttackDown) {
-                cpsWindowClicks++;
-            }
-            previousAttackDown = attackDown;
-            if (tickCounter % 20 == 0) {
-                estimatedCps = Math.min(cpsWindowClicks, 20);
-                cpsWindowClicks = 0;
-            }
-
-            if (cfg.masterEnabled) {
-                while (selectWaterBucket.consumeClick()) {
-                    if (cfg.waterBucketHelper) selectHotbarItem(client, Items.WATER_BUCKET, "Water bucket");
-                }
-                while (selectGapple.consumeClick()) {
-                    if (cfg.gappleHelper
-                            && !selectHotbarItem(client, Items.ENCHANTED_GOLDEN_APPLE, "Enchanted Golden Apple")) {
-                        selectHotbarItem(client, Items.GOLDEN_APPLE, "Golden Apple");
+            try {
+                ModConfig cfg = ModConfig.get();
+                while (openFeatureMenu.consumeClick()) {
+                    if (client.screen == null) {
+                        client.setScreen(new OmniBoxFeatureScreen(null));
                     }
                 }
-                while (selectTotem.consumeClick()) {
-                    if (cfg.totemHelper) selectHotbarItem(client, Items.TOTEM_OF_UNDYING, "Totem of Undying");
+                while (toggleAutoSprint.consumeClick()) {
+                    cfg.autoSprint = !cfg.autoSprint;
+                    ModConfig.save();
+                    sendActionBar(client, "Auto-Sprint: " + onOff(cfg.autoSprint));
                 }
-            } else {
-                while (selectWaterBucket.consumeClick()) { /* discard disabled feature input */ }
-                while (selectGapple.consumeClick()) { /* discard disabled feature input */ }
-                while (selectTotem.consumeClick()) { /* discard disabled feature input */ }
-            }
+                while (toggleLowHealth.consumeClick()) {
+                    cfg.lowHealthAlert = !cfg.lowHealthAlert;
+                    ModConfig.save();
+                    sendActionBar(client, "Low-Health Alert: " + onOff(cfg.lowHealthAlert));
+                }
+                while (togglePvpHud.consumeClick()) {
+                    cfg.pvpInfoHud = !cfg.pvpInfoHud;
+                    ModConfig.save();
+                    sendActionBar(client, "PvP Info HUD: " + onOff(cfg.pvpInfoHud));
+                }
+                while (quickStatus.consumeClick()) {
+                    sendCombatStatus(client);
+                }
 
-            boolean clutch = cfg.masterEnabled && cfg.lowFpsClutchMode
-                    && client.getFps() < cfg.lowFpsThreshold;
-            restoreOptimizations(client,
-                    cfg.masterEnabled && (cfg.smartCloudSkyCull && client.getFps() < 60 || clutch),
-                    cfg.masterEnabled && (cfg.particleEffectSaver && client.getFps() < 50 || clutch),
-                    cfg.masterEnabled && (cfg.entityDetailSaver && client.getFps() < 50 || clutch));
+                if (client.player == null || client.level == null) {
+                    restoreOptimizations(client, false, false, false);
+                    previousAttackDown = false;
+                    return;
+                }
+                tickCounter++;
+                boolean attackDown = client.options.keyAttack.isDown();
+                if (attackDown && !previousAttackDown) cpsWindowClicks++;
+                previousAttackDown = attackDown;
+                if (tickCounter % 20 == 0) {
+                    estimatedCps = Math.min(cpsWindowClicks, 20);
+                    cpsWindowClicks = 0;
+                }
 
-            if (!cfg.masterEnabled) return;
-            if (cfg.autoSprint && client.options.keyUp.isDown() && !client.player.isShiftKeyDown()
-                    && !client.player.isSprinting()) {
-                client.player.setSprinting(true);
-            }
-            if (cfg.smartAimHelper && client.screen == null && holdingWeapon(client)) applySmartAim(client);
-            if (cfg.hitSelectExtraPro && client.screen == null && holdingWeapon(client)) runHitSelect(client);
+                if (cfg.masterEnabled) {
+                    while (selectWaterBucket.consumeClick()) {
+                        if (cfg.waterBucketHelper) selectHotbarItem(client, Items.WATER_BUCKET, "Water bucket");
+                    }
+                    while (selectGapple.consumeClick()) {
+                        if (cfg.gappleHelper
+                                && !selectHotbarItem(client, Items.ENCHANTED_GOLDEN_APPLE, "Enchanted Golden Apple")) {
+                            selectHotbarItem(client, Items.GOLDEN_APPLE, "Golden Apple");
+                        }
+                    }
+                    while (selectTotem.consumeClick()) {
+                        if (cfg.totemHelper) selectHotbarItem(client, Items.TOTEM_OF_UNDYING, "Totem of Undying");
+                    }
+                }
 
-            updateCombo(client);
-            if (cfg.lowHealthAlert && tickCounter % 20 == 0 && client.player.getHealth() <= 8.0f) {
-                sendActionBar(client, String.format(Locale.ROOT, "LOW HEALTH: %.1f HP", client.player.getHealth()));
-            } else if (cfg.pvpInfoHud && tickCounter % 10 == 0) {
-                sendPvpInfo(client);
-            } else if (cfg.quickCombatStatus && tickCounter % 40 == 0) {
-                sendCombatStatus(client);
+                boolean clutch = cfg.masterEnabled && cfg.lowFpsClutchMode
+                        && client.getFps() < cfg.lowFpsThreshold;
+                restoreOptimizations(client,
+                        cfg.masterEnabled && (cfg.smartCloudSkyCull && client.getFps() < 60 || clutch),
+                        cfg.masterEnabled && (cfg.particleEffectSaver && client.getFps() < 50 || clutch),
+                        cfg.masterEnabled && (cfg.entityDetailSaver && client.getFps() < 50 || clutch));
+
+                if (!cfg.masterEnabled) return;
+                if (cfg.autoSprint && client.options.keyUp.isDown() && !client.player.isShiftKeyDown()
+                        && !client.player.isSprinting()) client.player.setSprinting(true);
+                if (cfg.smartAimHelper && client.screen == null && holdingWeapon(client)) applySmartAim(client);
+                if (cfg.hitSelectExtraPro && client.screen == null && holdingWeapon(client)) runHitSelect(client);
+
+                updateCombo(client);
+                if (cfg.lowHealthAlert && tickCounter % 20 == 0 && client.player.getHealth() <= 8.0f) {
+                    sendActionBar(client, String.format(Locale.ROOT, "LOW HEALTH: %.1f HP", client.player.getHealth()));
+                } else if (cfg.pvpInfoHud && tickCounter % 10 == 0) {
+                    sendPvpInfo(client);
+                } else if (cfg.quickCombatStatus && tickCounter % 40 == 0) {
+                    sendCombatStatus(client);
+                }
+            } catch (RuntimeException exception) {
+                LOGGER.error("OmniBox tick feature encountered an error; restoring safe defaults", exception);
+                restoreOptimizations(client, false, false, false);
             }
         });
 
