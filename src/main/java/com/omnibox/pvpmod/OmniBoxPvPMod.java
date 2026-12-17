@@ -315,7 +315,7 @@ public class OmniBoxPvPMod implements ClientModInitializer {
 
     private static boolean holdingWeapon(Minecraft client) {
         if (client.player == null) return false;
-        ItemStack stack = client.player.getMainHandStack();
+        ItemStack stack = client.player.getMainHandItem();
         if (stack == null || stack.isEmpty()) return false;
         return stack.is(ItemTags.SWORDS) || stack.is(ItemTags.AXES);
     }
