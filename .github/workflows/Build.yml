@@ -30,7 +30,6 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          cache-disabled: true
           gradle-version: '9.9.4'
 
       - name: Build with Gradle
@@ -42,10 +41,15 @@ jobs:
             gradle build --no-daemon
           fi
 
+      - name: Generate SHA-256 checksums
+        run: (cd build/libs && sha256sum *.jar > SHA256SUMS.txt)
+
       - name: Upload built JAR artifact
         uses: actions/upload-artifact@v7
         with:
           name: omnibox-pvp-mod-jar
-          path: build/libs/*.jar
+          path: |
+            build/libs/*.jar
+            build/libs/SHA256SUMS.txt
           if-no-files-found: error
           

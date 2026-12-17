@@ -14,6 +14,6 @@ Requires Java 21 and Gradle 9.9.4 (required by Fabric Loom 1.17.12):
 gradle build
 ```
 
-GitHub Actions also builds the project and uploads `build/libs/*.jar` as the `omnibox-pvp-mod-jar` artifact.
+GitHub Actions also builds the project with Gradle caching enabled and uploads the JARs as the `omnibox-pvp-mod-jar` artifact. The artifact includes `SHA256SUMS.txt` so downloaded JARs can be verified with `sha256sum -c SHA256SUMS.txt`.
 
 Vanilla Minecraft has no client-side hotbar switch cooldown to disable. The No Switch Cooldown option is retained in the config/menu for compatibility with supported client-side switching behavior; it cannot bypass server-enforced restrictions.
