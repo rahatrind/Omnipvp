@@ -224,6 +224,7 @@ public class OmniBoxPvPMod implements ClientModInitializer {
     private static int cpsWindowClicks;
     private static int comboCount;
     private static int lastTargetId = -1;
+    private static int lastComboTick;
     private static boolean wasTargetHurt;
     private static boolean cloudOverride;
     private static boolean particleOverride;
@@ -446,9 +447,11 @@ public class OmniBoxPvPMod implements ClientModInitializer {
         }
         boolean hurt = target.hurtTime > 0;
         if (hurt && !wasTargetHurt) {
-            if (lastTargetId == target.getId()) comboCount++;
+            if (tickCounter - lastComboTick > 40 || lastTargetId != target.getId()) comboCount = 1;
             else comboCount = 1;
+            if (tickCounter - lastComboTick <= 40 && lastTargetId == target.getId()) comboCount++;
             lastTargetId = target.getId();
+            lastComboTick = tickCounter;
         }
         wasTargetHurt = hurt;
     }

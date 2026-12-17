@@ -8,7 +8,7 @@ Smart Aim Helper and HitSelect Extra Pro are off by default. These features modi
 
 ## Build
 
-Requires Java 21 and Gradle 9.5 (required by Fabric Loom 1.17.12):
+Requires Java 21 and Gradle 9.9.4 (required by Fabric Loom 1.17.12):
 
 ```sh
 gradle build
