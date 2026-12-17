@@ -24,7 +24,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/gradle-build-action@v3
         with:
-          gradle-version: '8.14'
+          gradle-version: '9.5'
 
       - name: Build with Gradle
         run: |
