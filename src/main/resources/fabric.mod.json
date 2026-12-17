@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "omnibox-pvp-mod",
+  "version": "${version}",
+  "name": "OmniBox PvP & Optimizer",
+  "description": "Client-side PvP and optimizer utility mod for Fabric 1.21.11 with in-game toggle menu (T key) and unbound-by-default feature keys.",
+  "authors": [
+    "rahatrind"
+  ],
+  "contact": {
+    "sources": "https://github.com/rahatrind/Omnipvp"
+  },
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.omnibox.pvpmod.OmniBoxPvPMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": ">=0.139.4+1.21.11"
+  }
+}
