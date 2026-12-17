@@ -44,15 +44,17 @@ public class OmniBoxPvPMod implements ClientModInitializer {
 
     public static final class ModConfig {
         private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+        private static final int CURRENT_CONFIG_VERSION = 1;
         private static final Path FILE_PATH = FabricLoader.getInstance().getConfigDir()
                 .resolve("omnibox-pvp-v2.json");
         private static ModConfig instance = new ModConfig();
 
+        public int configVersion;
         public boolean masterEnabled = true;
-        public boolean smartCloudSkyCull = true;
-        public boolean particleEffectSaver = true;
-        public boolean entityDetailSaver = true;
-        public boolean lowFpsClutchMode = true;
+        public boolean smartCloudSkyCull;
+        public boolean particleEffectSaver;
+        public boolean entityDetailSaver;
+        public boolean lowFpsClutchMode;
         public int lowFpsThreshold = 45;
         public boolean hitSelectExtraPro;
         public boolean smartAimHelper;
@@ -73,14 +75,25 @@ public class OmniBoxPvPMod implements ClientModInitializer {
 
         public static void load() {
             if (!Files.exists(FILE_PATH)) {
+                instance.configVersion = CURRENT_CONFIG_VERSION;
                 save();
                 return;
             }
             try {
                 ModConfig loaded = GSON.fromJson(Files.readString(FILE_PATH, StandardCharsets.UTF_8), ModConfig.class);
                 if (loaded != null) {
+                    boolean migrated = loaded.configVersion < CURRENT_CONFIG_VERSION;
+                    if (migrated) {
+                        loaded.smartCloudSkyCull = false;
+                        loaded.particleEffectSaver = false;
+                        loaded.entityDetailSaver = false;
+                        loaded.lowFpsClutchMode = false;
+                        loaded.subtleSmallerLook = false;
+                        loaded.configVersion = CURRENT_CONFIG_VERSION;
+                    }
                     loaded.clamp();
                     instance = loaded;
+                    if (migrated) save();
                 }
             } catch (IOException | RuntimeException exception) {
                 LOGGER.error("Could not read OmniBox config at {}", FILE_PATH, exception);
