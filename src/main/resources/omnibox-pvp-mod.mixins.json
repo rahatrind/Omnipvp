@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "com.omnibox.pvpmod.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "PlayerRenderScaleMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
