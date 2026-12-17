@@ -14,6 +14,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Set Git default branch
+        run: git config --global init.defaultBranch main
+
       - name: Checkout repository
         uses: actions/checkout@v7
 
@@ -27,7 +30,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-disabled: true
-          gradle-version: '9.5.0'
+          gradle-version: '9.9.4'
 
       - name: Build with Gradle
         run: |
