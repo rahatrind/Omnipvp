@@ -1,10 +1,11 @@
 {
   "key.category.omnibox-pvp-mod.main": "OmniBox PvP",
   "key.omnibox-pvp-mod.open_feature_menu": "Open OmniBox Feature Menu",
-  "key.omnibox-pvp-mod.select_water_bucket": "Select Water Bucket (Unbound)",
-  "key.omnibox-pvp-mod.toggle_auto_sprint": "Toggle Auto-Sprint (Unbound)",
-  "key.omnibox-pvp-mod.select_gapple": "Select Golden Apple (Unbound)",
-  "key.omnibox-pvp-mod.select_totem": "Select Totem of Undying (Unbound)",
-  "key.omnibox-pvp-mod.toggle_low_health": "Toggle Low-Health Alert (Unbound)",
-  "key.omnibox-pvp-mod.toggle_pvp_hud": "Toggle PvP Info HUD (Unbound)"
+  "key.omnibox-pvp-mod.select_water_bucket": "Select Water Bucket",
+  "key.omnibox-pvp-mod.toggle_auto_sprint": "Toggle Auto-Sprint",
+  "key.omnibox-pvp-mod.select_gapple": "Select Golden Apple",
+  "key.omnibox-pvp-mod.select_totem": "Select Totem of Undying",
+  "key.omnibox-pvp-mod.toggle_low_health": "Toggle Low-Health Alert",
+  "key.omnibox-pvp-mod.toggle_pvp_hud": "Toggle PvP Info HUD",
+  "key.omnibox-pvp-mod.quick_status": "Show Quick Ping / CPS / Combo Status"
 }
