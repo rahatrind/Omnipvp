@@ -10,13 +10,13 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.core.particles.ParticleStatus;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -237,10 +237,10 @@ public class OmniBoxPvPMod implements ClientModInitializer {
     public void onInitializeClient() {
         ModConfig.load();
         KeyMapping.Category category = KeyMapping.Category.register(
-                ResourceLocation.fromNamespaceAndPath(MOD_ID, "main"));
+                Identifier.fromNamespaceAndPath(MOD_ID, "main"));
 
         KeyMapping openFeatureMenu = register("key.omnibox-pvp-mod.open_feature_menu",
-                GLFW.GLFW_KEY_GRAVE, category);
+                GLFW.GLFW_KEY_GRAVE_ACCENT, category);
         KeyMapping selectWaterBucket = register("key.omnibox-pvp-mod.select_water_bucket", InputConstants.UNKNOWN.getValue(), category);
         KeyMapping toggleAutoSprint = register("key.omnibox-pvp-mod.toggle_auto_sprint", InputConstants.UNKNOWN.getValue(), category);
         KeyMapping selectGapple = register("key.omnibox-pvp-mod.select_gapple", InputConstants.UNKNOWN.getValue(), category);
@@ -447,9 +447,8 @@ public class OmniBoxPvPMod implements ClientModInitializer {
         }
         boolean hurt = target.hurtTime > 0;
         if (hurt && !wasTargetHurt) {
-            if (tickCounter - lastComboTick > 40 || lastTargetId != target.getId()) comboCount = 1;
-            else comboCount = 1;
-            if (tickCounter - lastComboTick <= 40 && lastTargetId == target.getId()) comboCount++;
+            boolean continuingCombo = tickCounter - lastComboTick <= 40 && lastTargetId == target.getId();
+            comboCount = continuingCombo ? comboCount + 1 : 1;
             lastTargetId = target.getId();
             lastComboTick = tickCounter;
         }
