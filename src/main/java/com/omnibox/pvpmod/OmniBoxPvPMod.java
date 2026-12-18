@@ -18,7 +18,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -211,8 +210,6 @@ public class OmniBoxPvPMod implements ClientModInitializer {
         KeyMapping aimOptimizer = register("key.omnibox-pvp-mod.aim_optimizer", InputConstants.UNKNOWN.getValue(), category);
         KeyMapping hitTimingCoach = register("key.omnibox-pvp-mod.hit_timing_coach", InputConstants.UNKNOWN.getValue(), category);
         KeyMapping combatCoach = register("key.omnibox-pvp-mod.combat_coach", InputConstants.UNKNOWN.getValue(), category);
-        KeyMapping armorStatus = register("key.omnibox-pvp-mod.armor_status", InputConstants.UNKNOWN.getValue(), category);
-
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             try {
                 ModConfig cfg = ModConfig.get();
@@ -255,9 +252,6 @@ public class OmniBoxPvPMod implements ClientModInitializer {
                     while (combatCoach.consumeClick()) {
                         sendCombatCoachFeedback(client);
                     }
-                    while (armorStatus.consumeClick()) {
-                        sendArmorStatus(client);
-                    }
                     if (cfg.masterEnabled) {
                         while (selectWaterBucket.consumeClick()) {
                             if (cfg.waterBucketHelper) {
@@ -282,7 +276,7 @@ public class OmniBoxPvPMod implements ClientModInitializer {
                     }
                 } else {
                     discardClicks(toggleAutoSprint, toggleLowHealth, quickStatus,
-                            aimHelper, aimOptimizer, hitTimingCoach, combatCoach, armorStatus, selectWaterBucket,
+                            aimHelper, aimOptimizer, hitTimingCoach, combatCoach, selectWaterBucket,
                             selectGapple, selectTotem, selectCrystal);
                 }
 
@@ -334,7 +328,7 @@ public class OmniBoxPvPMod implements ClientModInitializer {
             }
         });
 
-        LOGGER.info("OmniBox PvP & Optimizer v0.6.2 initialized for Minecraft 1.21.11.");
+        LOGGER.info("OmniBox PvP & Optimizer v0.6.3 initialized for Minecraft 1.21.11.");
     }
 
     private static KeyMapping register(String translationKey, int defaultKey, KeyMapping.Category category) {
@@ -525,30 +519,6 @@ public class OmniBoxPvPMod implements ClientModInitializer {
     private static boolean isSpear(ItemStack stack) {
         String itemPath = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
         return itemPath.equals("spear") || itemPath.endsWith("_spear");
-    }
-
-    private static void sendArmorStatus(Minecraft client) {
-        if (client.player == null) return;
-        EquipmentSlot[] armorSlots = {
-                EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
-        };
-        StringBuilder status = new StringBuilder("Armor");
-        boolean hasArmor = false;
-        for (EquipmentSlot slot : armorSlots) {
-            ItemStack stack = client.player.getItemBySlot(slot);
-            if (stack.isEmpty()) continue;
-            hasArmor = true;
-            status.append(" | ").append(slot.getName()).append(' ');
-            if (!stack.isDamageableItem()) {
-                status.append("OK");
-                continue;
-            }
-            int remaining = Math.max(0, stack.getMaxDamage() - stack.getDamageValue());
-            int percent = Math.round(remaining * 100.0f / stack.getMaxDamage());
-            status.append(percent).append('%');
-            if (percent <= 20) status.append(" LOW");
-        }
-        sendActionBar(client, hasArmor ? status.toString() : "Armor status: no armor equipped.");
     }
 
     private static int getPingMs(Minecraft client) {
