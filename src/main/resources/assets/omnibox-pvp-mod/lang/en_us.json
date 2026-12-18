@@ -10,5 +10,6 @@
   "key.omnibox-pvp-mod.quick_status": "Show FPS / Ping / Health Status",
   "key.omnibox-pvp-mod.aim_helper": "Manual Aim Feedback",
   "key.omnibox-pvp-mod.aim_optimizer": "Check Attack Readiness",
-  "key.omnibox-pvp-mod.hit_timing_coach": "Manual Hit Timing Coach"
+  "key.omnibox-pvp-mod.hit_timing_coach": "Manual Hit Timing Coach",
+  "key.omnibox-pvp-mod.combat_coach": "Combined Manual Combat Coach"
 }

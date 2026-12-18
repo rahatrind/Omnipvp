@@ -208,6 +208,7 @@ public class OmniBoxPvPMod implements ClientModInitializer {
         KeyMapping aimHelper = register("key.omnibox-pvp-mod.aim_helper", InputConstants.UNKNOWN.getValue(), category);
         KeyMapping aimOptimizer = register("key.omnibox-pvp-mod.aim_optimizer", InputConstants.UNKNOWN.getValue(), category);
         KeyMapping hitTimingCoach = register("key.omnibox-pvp-mod.hit_timing_coach", InputConstants.UNKNOWN.getValue(), category);
+        KeyMapping combatCoach = register("key.omnibox-pvp-mod.combat_coach", InputConstants.UNKNOWN.getValue(), category);
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             try {
@@ -248,6 +249,9 @@ public class OmniBoxPvPMod implements ClientModInitializer {
                     while (hitTimingCoach.consumeClick()) {
                         sendHitTimingFeedback(client);
                     }
+                    while (combatCoach.consumeClick()) {
+                        sendCombatCoachFeedback(client);
+                    }
                     if (cfg.masterEnabled) {
                         while (selectWaterBucket.consumeClick()) {
                             if (cfg.waterBucketHelper) {
@@ -272,7 +276,7 @@ public class OmniBoxPvPMod implements ClientModInitializer {
                     }
                 } else {
                     discardClicks(toggleAutoSprint, toggleLowHealth, quickStatus,
-                            aimHelper, aimOptimizer, hitTimingCoach, selectWaterBucket,
+                            aimHelper, aimOptimizer, hitTimingCoach, combatCoach, selectWaterBucket,
                             selectGapple, selectTotem, selectCrystal);
                 }
 
@@ -324,7 +328,7 @@ public class OmniBoxPvPMod implements ClientModInitializer {
             }
         });
 
-        LOGGER.info("OmniBox PvP & Optimizer v0.6.0 initialized for Minecraft 1.21.11.");
+        LOGGER.info("OmniBox PvP & Optimizer v0.6.1 initialized for Minecraft 1.21.11.");
     }
 
     private static KeyMapping register(String translationKey, int defaultKey, KeyMapping.Category category) {
@@ -475,6 +479,38 @@ public class OmniBoxPvPMod implements ClientModInitializer {
         String recovery = target.hurtTime > 0 ? "target recovering" : "target ready";
         String attack = charge >= 0.9f ? "attack charged" : "wait for recharge";
         sendActionBar(client, "Manual timing: " + attack + " | " + recovery);
+    }
+
+    private static void sendCombatCoachFeedback(Minecraft client) {
+        if (client.player == null) return;
+
+        float charge = client.player.getAttackStrengthScale(0.5f);
+        String attackStatus = charge >= 0.9f ? "charged" : "recharging";
+        if (!(client.hitResult instanceof EntityHitResult hit)
+                || !(hit.getEntity() instanceof LivingEntity target)
+                || !target.isAlive()) {
+            sendActionBar(client, String.format(Locale.ROOT,
+                    "Coach: no living target | charge %d%% (%s)",
+                    Math.round(charge * 100.0f), attackStatus));
+            return;
+        }
+
+        Vec3 toTarget = target.getBoundingBox().getCenter().subtract(client.player.getEyePosition(1.0f));
+        double distance = toTarget.length();
+        if (distance < 1.0e-4) {
+            sendActionBar(client, String.format(Locale.ROOT,
+                    "Coach: target too close | charge %d%% (%s)",
+                    Math.round(charge * 100.0f), attackStatus));
+            return;
+        }
+
+        double alignment = Math.toDegrees(Math.acos(Mth.clamp(
+                client.player.getViewVector(1.0f).normalize().dot(toTarget.scale(1.0 / distance)),
+                -1.0, 1.0)));
+        String recoveryStatus = target.hurtTime > 0 ? "recovering" : "ready";
+        sendActionBar(client, String.format(Locale.ROOT,
+                "Coach: %.1f deg | %.1f blocks | %d%% %s | target %s",
+                alignment, distance, Math.round(charge * 100.0f), attackStatus, recoveryStatus));
     }
 
     private static int getPingMs(Minecraft client) {
