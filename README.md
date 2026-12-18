@@ -8,7 +8,7 @@ Install Fabric Loader and Fabric API for Minecraft 1.21.11, then put the built m
 
 ## Features
 
-Toggle states are saved in `config/omnibox-pvp-v2.json`. Cloud, particle, and entity-distance optimizations temporarily lower the matching video options under load and restore the previous settings afterward. They use FPS hysteresis to avoid rapid toggling near their thresholds, and respect manual option changes made while an optimization is active. Low-FPS Clutch Mode applies all three optimizations using its adjustable threshold.
+Toggle states are saved in `config/omnibox-pvp-v2.json`. Graphics-changing optimizations are off by default; enable them from the Performance tab when wanted. On upgrade, the config is migrated once to disable these optimizations, avoiding surprise changes to existing video settings. When enabled, cloud, particle, and entity-distance optimizations temporarily lower the matching video options under load and restore the previous settings afterward. They use FPS hysteresis to avoid rapid toggling near their thresholds, and respect manual option changes made while an optimization is active. Low-FPS Clutch Mode applies all three optimizations using its adjustable threshold.
 
 The Performance tab includes an optional Max FPS preset that enables the existing reversible optimizations and sets the clutch threshold to 60 FPS.
 
