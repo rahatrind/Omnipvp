@@ -13,6 +13,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ParticleStatus;
@@ -209,7 +210,6 @@ public class OmniBoxPvPMod implements ClientModInitializer {
         KeyMapping aimOptimizer = register("key.omnibox-pvp-mod.aim_optimizer", InputConstants.UNKNOWN.getValue(), category);
         KeyMapping hitTimingCoach = register("key.omnibox-pvp-mod.hit_timing_coach", InputConstants.UNKNOWN.getValue(), category);
         KeyMapping combatCoach = register("key.omnibox-pvp-mod.combat_coach", InputConstants.UNKNOWN.getValue(), category);
-
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             try {
                 ModConfig cfg = ModConfig.get();
@@ -328,7 +328,7 @@ public class OmniBoxPvPMod implements ClientModInitializer {
             }
         });
 
-        LOGGER.info("OmniBox PvP & Optimizer v0.6.1 initialized for Minecraft 1.21.11.");
+        LOGGER.info("OmniBox PvP & Optimizer v0.6.3 initialized for Minecraft 1.21.11.");
     }
 
     private static KeyMapping register(String translationKey, int defaultKey, KeyMapping.Category category) {
@@ -508,9 +508,17 @@ public class OmniBoxPvPMod implements ClientModInitializer {
                 client.player.getViewVector(1.0f).normalize().dot(toTarget.scale(1.0 / distance)),
                 -1.0, 1.0)));
         String recoveryStatus = target.hurtTime > 0 ? "recovering" : "ready";
+        String weaponNote = isSpear(client.player.getMainHandItem())
+                ? " | Spear: mind Jab/Charge spacing; Lunge costs hunger/durability"
+                : "";
         sendActionBar(client, String.format(Locale.ROOT,
-                "Coach: %.1f deg | %.1f blocks | %d%% %s | target %s",
-                alignment, distance, Math.round(charge * 100.0f), attackStatus, recoveryStatus));
+                "Coach: %.1f deg | %.1f blocks | %d%% %s | target %s%s",
+                alignment, distance, Math.round(charge * 100.0f), attackStatus, recoveryStatus, weaponNote));
+    }
+
+    private static boolean isSpear(ItemStack stack) {
+        String itemPath = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        return itemPath.equals("spear") || itemPath.endsWith("_spear");
     }
 
     private static int getPingMs(Minecraft client) {
