@@ -20,6 +20,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -61,6 +62,8 @@ public class OmniBoxPvPMod implements ClientModInitializer {
         public boolean gappleHelper = true;
         public boolean totemHelper = true;
         public boolean crystalHelper = true;
+        public boolean crossbowHelper = true;
+        public boolean manualGearCheck = true;
         public boolean lowHealthAlert = true;
         public boolean manualAimFeedback = true;
         public boolean attackReadinessFeedback = true;
@@ -171,6 +174,10 @@ public class OmniBoxPvPMod implements ClientModInitializer {
                             cfg.totemHelper, value -> cfg.totemHelper = value);
                     addToggle(startX + columnWidth + gap, y + 23, columnWidth, "Crystal Helper",
                             cfg.crystalHelper, value -> cfg.crystalHelper = value);
+                    addToggle(startX, y + 46, columnWidth, "Crossbow Helper",
+                            cfg.crossbowHelper, value -> cfg.crossbowHelper = value);
+                    addToggle(startX + columnWidth + gap, y + 46, columnWidth, "Manual Gear Check",
+                            cfg.manualGearCheck, value -> cfg.manualGearCheck = value);
                 }
                 case "Alerts" -> {
                     addToggle(startX, y, columnWidth, "Low-Health Alert",
@@ -277,6 +284,8 @@ public class OmniBoxPvPMod implements ClientModInitializer {
         KeyMapping selectGapple = register("key.omnibox-pvp-mod.select_gapple", InputConstants.UNKNOWN.getValue(), category);
         KeyMapping selectTotem = register("key.omnibox-pvp-mod.select_totem", InputConstants.UNKNOWN.getValue(), category);
         KeyMapping selectCrystal = register("key.omnibox-pvp-mod.select_crystal", InputConstants.UNKNOWN.getValue(), category);
+        KeyMapping selectCrossbow = register("key.omnibox-pvp-mod.select_crossbow", InputConstants.UNKNOWN.getValue(), category);
+        KeyMapping gearCheck = register("key.omnibox-pvp-mod.gear_check", InputConstants.UNKNOWN.getValue(), category);
         KeyMapping toggleLowHealth = register("key.omnibox-pvp-mod.toggle_low_health", InputConstants.UNKNOWN.getValue(), category);
         KeyMapping quickStatus = register("key.omnibox-pvp-mod.quick_status", InputConstants.UNKNOWN.getValue(), category);
         KeyMapping aimHelper = register("key.omnibox-pvp-mod.aim_helper", InputConstants.UNKNOWN.getValue(), category);
@@ -326,6 +335,9 @@ public class OmniBoxPvPMod implements ClientModInitializer {
                     while (combatCoach.consumeClick()) {
                         if (cfg.manualCombatCoach) sendCombatCoachFeedback(client);
                     }
+                    while (gearCheck.consumeClick()) {
+                        if (cfg.manualGearCheck) sendGearCheck(client);
+                    }
                     if (cfg.masterEnabled) {
                         while (selectWaterBucket.consumeClick()) {
                             if (cfg.waterBucketHelper) {
@@ -348,10 +360,15 @@ public class OmniBoxPvPMod implements ClientModInitializer {
                             }
                         }
                     }
+                    while (selectCrossbow.consumeClick()) {
+                        if (cfg.masterEnabled && cfg.crossbowHelper) {
+                            selectHotbarItem(client, "Crossbow", Items.CROSSBOW);
+                        }
+                    }
                 } else {
                     discardClicks(toggleAutoSprint, toggleLowHealth, quickStatus,
                             aimHelper, aimOptimizer, hitTimingCoach, combatCoach, selectWaterBucket,
-                            selectGapple, selectTotem, selectCrystal);
+                            selectGapple, selectTotem, selectCrystal, selectCrossbow, gearCheck);
                 }
 
                 int fps = client.getFps();
@@ -405,7 +422,7 @@ public class OmniBoxPvPMod implements ClientModInitializer {
             }
         });
 
-        LOGGER.info("OmniBox PvP & Optimizer v0.9.0 initialized for Minecraft 1.21.11.");
+        LOGGER.info("OmniBox PvP & Optimizer v0.10.0 initialized for Minecraft 1.21.11.");
     }
 
     private static void maybeSendKnockbackHazardAlert(Minecraft client) {
@@ -541,6 +558,33 @@ public class OmniBoxPvPMod implements ClientModInitializer {
         if (client.player == null) return;
         sendActionBar(client, String.format(Locale.ROOT, "FPS %d | Ping %dms | HP %.1f",
                 client.getFps(), getPingMs(client), client.player.getHealth()));
+    }
+
+    private static void sendGearCheck(Minecraft client) {
+        if (client.player == null) return;
+        ItemStack stack = client.player.getMainHandItem();
+        if (stack.isEmpty()) {
+            sendActionBar(client, "Gear check: main hand is empty.");
+            return;
+        }
+
+        String itemName = stack.getHoverName().getString();
+        String durability = "";
+        if (stack.isDamageableItem()) {
+            int remaining = stack.getMaxDamage() - stack.getDamageValue();
+            int percent = Math.round(remaining * 100.0f / stack.getMaxDamage());
+            durability = String.format(Locale.ROOT, " | durability %d%%", percent);
+        }
+
+        String detail = "";
+        if (stack.getItem() instanceof CrossbowItem) {
+            detail = CrossbowItem.isCharged(stack) ? " | loaded" : " | not loaded; reload manually";
+        } else if (stack.is(Items.END_CRYSTAL)) {
+            detail = " | choose a valid placement manually";
+        } else if (stack.is(Items.WATER_BUCKET)) {
+            detail = " | check landing area before use";
+        }
+        sendActionBar(client, "Gear check: " + itemName + durability + detail);
     }
 
     private static void sendAimFeedback(Minecraft client) {
