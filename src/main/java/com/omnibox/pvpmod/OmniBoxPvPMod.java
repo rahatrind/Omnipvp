@@ -17,9 +17,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -202,6 +205,10 @@ public class OmniBoxPvPMod implements ClientModInitializer {
         KeyMapping selectCrystal = register("key.omnibox-pvp-mod.select_crystal", InputConstants.UNKNOWN.getValue(), category);
         KeyMapping toggleLowHealth = register("key.omnibox-pvp-mod.toggle_low_health", InputConstants.UNKNOWN.getValue(), category);
         KeyMapping quickStatus = register("key.omnibox-pvp-mod.quick_status", InputConstants.UNKNOWN.getValue(), category);
+        KeyMapping aimHelper = register("key.omnibox-pvp-mod.aim_helper", InputConstants.UNKNOWN.getValue(), category);
+        KeyMapping aimOptimizer = register("key.omnibox-pvp-mod.aim_optimizer", InputConstants.UNKNOWN.getValue(), category);
+        KeyMapping hitTimingCoach = register("key.omnibox-pvp-mod.hit_timing_coach", InputConstants.UNKNOWN.getValue(), category);
+        KeyMapping combatCoach = register("key.omnibox-pvp-mod.combat_coach", InputConstants.UNKNOWN.getValue(), category);
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             try {
@@ -233,6 +240,18 @@ public class OmniBoxPvPMod implements ClientModInitializer {
                     while (quickStatus.consumeClick()) {
                         sendCombatStatus(client);
                     }
+                    while (aimHelper.consumeClick()) {
+                        sendAimFeedback(client);
+                    }
+                    while (aimOptimizer.consumeClick()) {
+                        sendAttackReadiness(client);
+                    }
+                    while (hitTimingCoach.consumeClick()) {
+                        sendHitTimingFeedback(client);
+                    }
+                    while (combatCoach.consumeClick()) {
+                        sendCombatCoachFeedback(client);
+                    }
                     if (cfg.masterEnabled) {
                         while (selectWaterBucket.consumeClick()) {
                             if (cfg.waterBucketHelper) {
@@ -257,7 +276,8 @@ public class OmniBoxPvPMod implements ClientModInitializer {
                     }
                 } else {
                     discardClicks(toggleAutoSprint, toggleLowHealth, quickStatus,
-                            selectWaterBucket, selectGapple, selectTotem, selectCrystal);
+                            aimHelper, aimOptimizer, hitTimingCoach, combatCoach, selectWaterBucket,
+                            selectGapple, selectTotem, selectCrystal);
                 }
 
                 int fps = client.getFps();
@@ -308,7 +328,7 @@ public class OmniBoxPvPMod implements ClientModInitializer {
             }
         });
 
-        LOGGER.info("OmniBox PvP & Optimizer v0.5.0 initialized for Minecraft 1.21.11.");
+        LOGGER.info("OmniBox PvP & Optimizer v0.6.1 initialized for Minecraft 1.21.11.");
     }
 
     private static KeyMapping register(String translationKey, int defaultKey, KeyMapping.Category category) {
@@ -415,6 +435,82 @@ public class OmniBoxPvPMod implements ClientModInitializer {
         if (client.player == null) return;
         sendActionBar(client, String.format(Locale.ROOT, "FPS %d | Ping %dms | HP %.1f",
                 client.getFps(), getPingMs(client), client.player.getHealth()));
+    }
+
+    private static void sendAimFeedback(Minecraft client) {
+        if (client.player == null) return;
+        if (!(client.hitResult instanceof EntityHitResult hit)
+                || !(hit.getEntity() instanceof LivingEntity target)
+                || !target.isAlive()) {
+            sendActionBar(client, "Aim helper: place your crosshair on a living target.");
+            return;
+        }
+
+        Vec3 toTarget = target.getBoundingBox().getCenter().subtract(client.player.getEyePosition(1.0f));
+        double distance = toTarget.length();
+        if (distance < 1.0e-4) {
+            sendActionBar(client, "Aim helper: target is too close to measure.");
+            return;
+        }
+        double dot = Mth.clamp(client.player.getViewVector(1.0f).normalize()
+                .dot(toTarget.scale(1.0 / distance)), -1.0, 1.0);
+        double angle = Math.toDegrees(Math.acos(dot));
+        sendActionBar(client, String.format(Locale.ROOT, "Manual aim check: %.1f deg | %.1f blocks",
+                angle, distance));
+    }
+
+    private static void sendAttackReadiness(Minecraft client) {
+        if (client.player == null) return;
+        float charge = client.player.getAttackStrengthScale(0.5f);
+        sendActionBar(client, String.format(Locale.ROOT, "Attack charge: %d%% | %s",
+                Math.round(charge * 100.0f), charge >= 0.9f ? "ready" : "recharging"));
+    }
+
+    private static void sendHitTimingFeedback(Minecraft client) {
+        if (client.player == null) return;
+        if (!(client.hitResult instanceof EntityHitResult hit)
+                || !(hit.getEntity() instanceof LivingEntity target)
+                || !target.isAlive()) {
+            sendActionBar(client, "Hit timing coach: aim at a living target first.");
+            return;
+        }
+
+        float charge = client.player.getAttackStrengthScale(0.5f);
+        String recovery = target.hurtTime > 0 ? "target recovering" : "target ready";
+        String attack = charge >= 0.9f ? "attack charged" : "wait for recharge";
+        sendActionBar(client, "Manual timing: " + attack + " | " + recovery);
+    }
+
+    private static void sendCombatCoachFeedback(Minecraft client) {
+        if (client.player == null) return;
+
+        float charge = client.player.getAttackStrengthScale(0.5f);
+        String attackStatus = charge >= 0.9f ? "charged" : "recharging";
+        if (!(client.hitResult instanceof EntityHitResult hit)
+                || !(hit.getEntity() instanceof LivingEntity target)
+                || !target.isAlive()) {
+            sendActionBar(client, String.format(Locale.ROOT,
+                    "Coach: no living target | charge %d%% (%s)",
+                    Math.round(charge * 100.0f), attackStatus));
+            return;
+        }
+
+        Vec3 toTarget = target.getBoundingBox().getCenter().subtract(client.player.getEyePosition(1.0f));
+        double distance = toTarget.length();
+        if (distance < 1.0e-4) {
+            sendActionBar(client, String.format(Locale.ROOT,
+                    "Coach: target too close | charge %d%% (%s)",
+                    Math.round(charge * 100.0f), attackStatus));
+            return;
+        }
+
+        double alignment = Math.toDegrees(Math.acos(Mth.clamp(
+                client.player.getViewVector(1.0f).normalize().dot(toTarget.scale(1.0 / distance)),
+                -1.0, 1.0)));
+        String recoveryStatus = target.hurtTime > 0 ? "recovering" : "ready";
+        sendActionBar(client, String.format(Locale.ROOT,
+                "Coach: %.1f deg | %.1f blocks | %d%% %s | target %s",
+                alignment, distance, Math.round(charge * 100.0f), attackStatus, recoveryStatus));
     }
 
     private static int getPingMs(Minecraft client) {
