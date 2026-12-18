@@ -13,6 +13,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
@@ -51,6 +53,7 @@ public class OmniBoxPvPMod implements ClientModInitializer {
         public boolean entityDetailSaver = true;
         public boolean lowFpsClutchMode = true;
         public int lowFpsThreshold = 45;
+        public boolean knockbackHazardAlert = true;
         public boolean autoSprint;
         public boolean waterBucketHelper = true;
         public boolean gappleHelper = true;
@@ -156,8 +159,12 @@ public class OmniBoxPvPMod implements ClientModInitializer {
                     addToggle(startX + columnWidth + gap, y + 23, columnWidth, "Crystal Helper",
                             cfg.crystalHelper, value -> cfg.crystalHelper = value);
                 }
-                case "Alerts" -> addToggle(startX, y, columnWidth, "Low-Health Alert",
-                        cfg.lowHealthAlert, value -> cfg.lowHealthAlert = value);
+                case "Alerts" -> {
+                    addToggle(startX, y, columnWidth, "Low-Health Alert",
+                            cfg.lowHealthAlert, value -> cfg.lowHealthAlert = value);
+                    addToggle(startX, y + 23, columnWidth, "Knockback Hazard Alert",
+                            cfg.knockbackHazardAlert, value -> cfg.knockbackHazardAlert = value);
+                }
                 case "PvP" -> {
                     addToggle(startX, y, columnWidth, "Manual Aim Feedback",
                             cfg.manualAimFeedback, value -> cfg.manualAimFeedback = value);
@@ -239,6 +246,7 @@ public class OmniBoxPvPMod implements ClientModInitializer {
     private static boolean clutchActive;
     private static boolean lowHealthAlertSent;
     private static boolean featureFailureReported;
+    private static long lastKnockbackHazardAlertTick = Long.MIN_VALUE;
     private static CloudStatus savedCloudStatus;
     private static ParticleStatus savedParticleStatus;
     private static double savedEntityDistance;
@@ -275,6 +283,7 @@ public class OmniBoxPvPMod implements ClientModInitializer {
                     restoreOptimizations(client, false, false, false);
                     clutchActive = false;
                     lowHealthAlertSent = false;
+                    lastKnockbackHazardAlertTick = Long.MIN_VALUE;
                     return;
                 }
                 if (client.screen == null) {
@@ -364,6 +373,9 @@ public class OmniBoxPvPMod implements ClientModInitializer {
                     sendActionBar(client, String.format(Locale.ROOT, "LOW HEALTH: %.1f HP", client.player.getHealth()));
                     lowHealthAlertSent = true;
                 }
+                if (client.screen == null && cfg.knockbackHazardAlert) {
+                    maybeSendKnockbackHazardAlert(client);
+                }
             } catch (RuntimeException exception) {
                 if (!featureFailureReported) {
                     LOGGER.error("OmniBox tick feature encountered an error; disabling features for safety", exception);
@@ -380,7 +392,36 @@ public class OmniBoxPvPMod implements ClientModInitializer {
             }
         });
 
-        LOGGER.info("OmniBox PvP & Optimizer v0.7.0 initialized for Minecraft 1.21.11.");
+        LOGGER.info("OmniBox PvP & Optimizer v0.8.0 initialized for Minecraft 1.21.11.");
+    }
+
+    private static void maybeSendKnockbackHazardAlert(Minecraft client) {
+        if (client.player == null || client.level == null || client.player.hurtTime <= 0) return;
+
+        long gameTime = client.level.getGameTime();
+        if (lastKnockbackHazardAlertTick != Long.MIN_VALUE
+                && gameTime - lastKnockbackHazardAlertTick < 20) return;
+
+        BlockPos playerPos = client.player.blockPosition();
+        boolean nearLava = false;
+        boolean nearCobweb = false;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -1; dy <= 2; dy++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    BlockPos pos = playerPos.offset(dx, dy, dz);
+                    var state = client.level.getBlockState(pos);
+                    if (state.is(Blocks.LAVA)) nearLava = true;
+                    if (state.is(Blocks.COBWEB)) nearCobweb = true;
+                }
+            }
+        }
+
+        if (nearLava || nearCobweb) {
+            String hazard = nearLava && nearCobweb ? "lava and cobweb"
+                    : nearLava ? "lava" : "cobweb";
+            sendActionBar(client, "Hazard nearby after damage (" + hazard + "); adjust manually.");
+            lastKnockbackHazardAlertTick = gameTime;
+        }
     }
 
     private static KeyMapping register(String translationKey, int defaultKey, KeyMapping.Category category) {
