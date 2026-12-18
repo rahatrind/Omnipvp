@@ -57,6 +57,10 @@ public class OmniBoxPvPMod implements ClientModInitializer {
         public boolean totemHelper = true;
         public boolean crystalHelper = true;
         public boolean lowHealthAlert = true;
+        public boolean manualAimFeedback = true;
+        public boolean attackReadinessFeedback = true;
+        public boolean manualHitTimingCoach = true;
+        public boolean manualCombatCoach = true;
 
         public static ModConfig get() {
             return instance;
@@ -97,6 +101,7 @@ public class OmniBoxPvPMod implements ClientModInitializer {
 
     public static final class OmniBoxFeatureScreen extends Screen {
         private final Screen parent;
+        private String selectedCategory = "Performance";
 
         public OmniBoxFeatureScreen(Screen parent) {
             super(Component.literal("OmniBox PvP & Optimizer"));
@@ -109,47 +114,94 @@ public class OmniBoxPvPMod implements ClientModInitializer {
             int gap = 8;
             int columnWidth = Math.min(210, (this.width - 30 - gap) / 2);
             int startX = (this.width - columnWidth * 2 - gap) / 2;
-            int y = 38;
-            int row = 0;
+            addCategoryTabs();
+            int y = 66;
+            int settingsY = y + 46;
 
-            addToggle(startX, y, columnWidth, "Master System", cfg.masterEnabled, value -> cfg.masterEnabled = value);
-            addToggle(startX + columnWidth + gap, y, columnWidth, "Clouds Saver",
-                    cfg.smartCloudSkyCull, value -> cfg.smartCloudSkyCull = value);
-            row++;
-            addToggle(startX, y + row * 23, columnWidth, "Particle & Effect Saver",
-                    cfg.particleEffectSaver, value -> cfg.particleEffectSaver = value);
-            addToggle(startX + columnWidth + gap, y + row * 23, columnWidth, "Entity Detail Saver",
-                    cfg.entityDetailSaver, value -> cfg.entityDetailSaver = value);
-            row++;
-            addToggle(startX, y + row * 23, columnWidth, "Low-FPS Clutch Mode",
-                    cfg.lowFpsClutchMode, value -> cfg.lowFpsClutchMode = value);
-            addToggle(startX + columnWidth + gap, y + row * 23, columnWidth, "Auto-Sprint",
-                    cfg.autoSprint, value -> cfg.autoSprint = value);
-            row++;
-            addToggle(startX, y + row * 23, columnWidth, "Water Bucket Helper",
-                    cfg.waterBucketHelper, value -> cfg.waterBucketHelper = value);
-            addToggle(startX + columnWidth + gap, y + row * 23, columnWidth, "Gapple Helper",
-                    cfg.gappleHelper, value -> cfg.gappleHelper = value);
-            row++;
-            addToggle(startX, y + row * 23, columnWidth, "Totem Helper",
-                    cfg.totemHelper, value -> cfg.totemHelper = value);
-            addToggle(startX + columnWidth + gap, y + row * 23, columnWidth, "Crystal Helper",
-                    cfg.crystalHelper, value -> cfg.crystalHelper = value);
-            row++;
-            addToggle(startX, y + row * 23, columnWidth, "Low-Health Alert",
-                    cfg.lowHealthAlert, value -> cfg.lowHealthAlert = value);
-
-            int settingsY = y + row * 23;
-            this.addRenderableWidget(Button.builder(Component.literal("Low-FPS threshold: " + cfg.lowFpsThreshold),
-                    button -> {
-                        cfg.lowFpsThreshold = cfg.lowFpsThreshold >= 120 ? 15 : cfg.lowFpsThreshold + 15;
-                        button.setMessage(Component.literal("Low-FPS threshold: " + cfg.lowFpsThreshold));
+            switch (selectedCategory) {
+                case "Performance" -> {
+                    addToggle(startX, y, columnWidth, "Clouds Saver",
+                            cfg.smartCloudSkyCull, value -> cfg.smartCloudSkyCull = value);
+                    addToggle(startX + columnWidth + gap, y, columnWidth, "Particle & Effect Saver",
+                            cfg.particleEffectSaver, value -> cfg.particleEffectSaver = value);
+                    addToggle(startX, y + 23, columnWidth, "Entity Detail Saver",
+                            cfg.entityDetailSaver, value -> cfg.entityDetailSaver = value);
+                    addToggle(startX + columnWidth + gap, y + 23, columnWidth, "Low-FPS Clutch Mode",
+                            cfg.lowFpsClutchMode, value -> cfg.lowFpsClutchMode = value);
+                    this.addRenderableWidget(Button.builder(
+                            Component.literal("Low-FPS threshold: " + cfg.lowFpsThreshold), button -> {
+                                cfg.lowFpsThreshold = cfg.lowFpsThreshold >= 120 ? 15 : cfg.lowFpsThreshold + 15;
+                                button.setMessage(Component.literal("Low-FPS threshold: " + cfg.lowFpsThreshold));
+                                ModConfig.save();
+                            }).bounds(startX, settingsY, columnWidth, 20).build());
+                    this.addRenderableWidget(Button.builder(Component.literal("Apply Max FPS preset"), button -> {
+                        cfg.masterEnabled = true;
+                        cfg.smartCloudSkyCull = true;
+                        cfg.particleEffectSaver = true;
+                        cfg.entityDetailSaver = true;
+                        cfg.lowFpsClutchMode = true;
+                        cfg.lowFpsThreshold = 60;
+                        featureFailureReported = false;
                         ModConfig.save();
+                        rebuildWidgets();
                     }).bounds(startX + columnWidth + gap, settingsY, columnWidth, 20).build());
+                }
+                case "Helpers" -> {
+                    addToggle(startX, y, columnWidth, "Water Bucket Helper",
+                            cfg.waterBucketHelper, value -> cfg.waterBucketHelper = value);
+                    addToggle(startX + columnWidth + gap, y, columnWidth, "Gapple Helper",
+                            cfg.gappleHelper, value -> cfg.gappleHelper = value);
+                    addToggle(startX, y + 23, columnWidth, "Totem Helper",
+                            cfg.totemHelper, value -> cfg.totemHelper = value);
+                    addToggle(startX + columnWidth + gap, y + 23, columnWidth, "Crystal Helper",
+                            cfg.crystalHelper, value -> cfg.crystalHelper = value);
+                }
+                case "Alerts" -> addToggle(startX, y, columnWidth, "Low-Health Alert",
+                        cfg.lowHealthAlert, value -> cfg.lowHealthAlert = value);
+                case "PvP" -> {
+                    addToggle(startX, y, columnWidth, "Manual Aim Feedback",
+                            cfg.manualAimFeedback, value -> cfg.manualAimFeedback = value);
+                    addToggle(startX + columnWidth + gap, y, columnWidth, "Aim Optimizer (manual)",
+                            cfg.attackReadinessFeedback, value -> cfg.attackReadinessFeedback = value);
+                    addToggle(startX, y + 23, columnWidth, "Hit-Select Coach (manual)",
+                            cfg.manualHitTimingCoach, value -> cfg.manualHitTimingCoach = value);
+                    addToggle(startX + columnWidth + gap, y + 23, columnWidth, "Combat Coach (manual)",
+                            cfg.manualCombatCoach, value -> cfg.manualCombatCoach = value);
+                }
+                case "General" -> {
+                    addToggle(startX, y, columnWidth, "Master System",
+                            cfg.masterEnabled, value -> cfg.masterEnabled = value);
+                    addToggle(startX + columnWidth + gap, y, columnWidth, "Auto-Sprint",
+                            cfg.autoSprint, value -> cfg.autoSprint = value);
+                }
+                default -> throw new IllegalStateException("Unknown feature category: " + selectedCategory);
+            }
 
-            int doneY = Math.min(settingsY + 25, this.height - 24);
+            int doneY = Math.min(settingsY + 48, this.height - 24);
             this.addRenderableWidget(Button.builder(Component.literal("Done"), button -> close())
                     .bounds((this.width - 120) / 2, doneY, 120, 20).build());
+        }
+
+        private void addCategoryTabs() {
+            String[] categories = {"Performance", "Helpers", "Alerts", "PvP", "General"};
+            int gap = 4;
+            int width = (this.width - 20 - gap * (categories.length - 1)) / categories.length;
+            int x = 10;
+            for (String category : categories) {
+                String label = switch (category) {
+                    case "Performance" -> "Perf";
+                    case "Helpers" -> "Items";
+                    case "Alerts" -> "Alert";
+                    case "General" -> "Gen";
+                    default -> category;
+                };
+                this.addRenderableWidget(Button.builder(
+                        Component.literal((selectedCategory.equals(category) ? "* " : "") + label), button -> {
+                            selectedCategory = category;
+                            rebuildWidgets();
+                        }).bounds(x, 38, width, 20).build());
+                x += width + gap;
+            }
         }
 
         private void addToggle(int x, int y, int width, String label, boolean value, Consumer<Boolean> setter) {
@@ -241,16 +293,16 @@ public class OmniBoxPvPMod implements ClientModInitializer {
                         sendCombatStatus(client);
                     }
                     while (aimHelper.consumeClick()) {
-                        sendAimFeedback(client);
+                        if (cfg.manualAimFeedback) sendAimFeedback(client);
                     }
                     while (aimOptimizer.consumeClick()) {
-                        sendAttackReadiness(client);
+                        if (cfg.attackReadinessFeedback) sendAttackReadiness(client);
                     }
                     while (hitTimingCoach.consumeClick()) {
-                        sendHitTimingFeedback(client);
+                        if (cfg.manualHitTimingCoach) sendHitTimingFeedback(client);
                     }
                     while (combatCoach.consumeClick()) {
-                        sendCombatCoachFeedback(client);
+                        if (cfg.manualCombatCoach) sendCombatCoachFeedback(client);
                     }
                     if (cfg.masterEnabled) {
                         while (selectWaterBucket.consumeClick()) {
@@ -328,7 +380,7 @@ public class OmniBoxPvPMod implements ClientModInitializer {
             }
         });
 
-        LOGGER.info("OmniBox PvP & Optimizer v0.6.3 initialized for Minecraft 1.21.11.");
+        LOGGER.info("OmniBox PvP & Optimizer v0.7.0 initialized for Minecraft 1.21.11.");
     }
 
     private static KeyMapping register(String translationKey, int defaultKey, KeyMapping.Category category) {
